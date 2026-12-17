@@ -66,7 +66,7 @@
                 <span>Review claims and submit replacement tracking</span>
             </a>
             <a class="workspace-option" href="?view=postage">
-                <strong>Ready to Postage</strong>
+                <strong>Postage</strong>
                 <span>View replacements ready to ship</span>
             </a>
         </nav>
@@ -301,7 +301,7 @@
                 <!-- Status Tabs: toggling a claim to Done moves it out of Pending into this tab -->
                 <div class="postage-only flex bg-slate-100 rounded-xl p-1 gap-1 w-full sm:w-fit">
                     <button onclick="switchStatusTab(STATUS_READY)" id="status-tab-ready" aria-pressed="true" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition bg-white text-amber-600 shadow-sm">
-                        Ready to Postage <span id="status-tab-ready-count" class="text-slate-400 font-semibold">(0)</span>
+                        Postage <span id="status-tab-ready-count" class="text-slate-400 font-semibold">(0)</span>
                     </button>
                     <button onclick="switchStatusTab('Done')" id="status-tab-done" aria-pressed="false" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-700">
                         Posted / Done <span id="status-tab-done-count" class="text-slate-400 font-semibold">(0)</span>
@@ -729,7 +729,7 @@
 
         // App Initialisation on load
         window.onload = function() {
-            const names = { cx: 'CX Tracker', operations: 'Operations', postage: 'Ready to Postage' };
+            const names = { cx: 'CX Tracker', operations: 'Operations', postage: 'Postage' };
             if (!Object.hasOwn(names, workspaceView)) return;
 
             const workspace = document.getElementById('nbdy-workspace');
@@ -1217,7 +1217,7 @@
                                     claim.status === 'Done' 
                                     ? 'bg-emerald-100 text-emerald-800' 
                                     : 'bg-amber-100 text-amber-800'
-                                }">${claim.status}</span>
+                                }">${claim.status === STATUS_READY ? 'Postage' : claim.status}</span>
                                 ${claim.reportDate ? `
                                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-100">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -1305,9 +1305,9 @@
                         
                         <!-- Actions panel -->
                         <div class="flex md:flex-col lg:flex-row gap-2 w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0 justify-end items-center shrink-0">
-                            ${workspaceView === 'operations' ? `
+                            ${workspaceView === 'operations' || (workspaceView === 'postage' && claim.status === STATUS_READY) ? `
                                 <button type="button" data-flow="tracking" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Update Tracking</button>` : ''}
-                            ${workspaceView === 'postage' && claim.status === STATUS_READY ? `
+                            ${workspaceView === 'postage' && claim.status === STATUS_READY && String(claim.trackingNew ?? '').trim() ? `
                                 <button type="button" data-flow="posted" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Mark Posted</button>` : ''}
                             <div class="flex gap-2">
                                 <button onclick="startEditClaim('${claim.id}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition" title="Edit Claim">
@@ -1343,11 +1343,13 @@
         }
 
         function openReplacementTracking(id) {
-            const claim = claims.find(item => item.id === id && item.status === 'Pending');
+            const expectedStatus = workspaceView === 'postage' ? STATUS_READY : 'Pending';
+            const claim = claims.find(item => item.id === id && item.status === expectedStatus);
             const dialog = document.getElementById('postage-dialog');
             if (!claim || dialog.open) return;
             document.getElementById('postage-claim-id').value = id;
             document.getElementById('postage-tracking').value = claim.trackingNew || '';
+            document.getElementById('postage-submit').textContent = workspaceView === 'postage' ? 'Save Tracking' : 'Submit to Postage';
             document.getElementById('postage-error').classList.add('hidden');
             dialog.showModal();
             document.getElementById('postage-tracking').focus();
@@ -1360,11 +1362,12 @@
             const submit = document.getElementById('postage-submit');
             const cancel = document.getElementById('postage-cancel');
             const error = document.getElementById('postage-error');
-            const claim = claims.find(item => String(item.id) === id && item.status === 'Pending');
+            const expectedStatus = workspaceView === 'postage' ? STATUS_READY : 'Pending';
+            const claim = claims.find(item => String(item.id) === id && item.status === expectedStatus);
             const trackingNew = tracking.value.trim();
             if (submit.disabled) return;
             if (!trackingNew || !claim) {
-                error.textContent = claim ? 'Enter a replacement tracking number.' : 'This claim is no longer in Operations. Refresh to see its latest status.';
+                error.textContent = claim ? 'Enter a replacement tracking number.' : 'This claim has moved to a different queue. Refresh to see its latest status.';
                 error.classList.remove('hidden');
                 if (!trackingNew) tracking.focus();
                 return;
@@ -1384,12 +1387,12 @@
             document.getElementById('postage-dialog').close();
             handleFilterAndSearch();
             updateStatistics();
-            showToast('Replacement sent to Ready to Postage.', 'success');
+            showToast(workspaceView === 'postage' ? 'Replacement tracking updated.' : 'Replacement sent to Postage.', 'success');
         }
 
         async function markReplacementPosted(id, button) {
             const claim = claims.find(item => item.id === id && item.status === STATUS_READY);
-            if (!claim || button.disabled) return;
+            if (!claim || button.disabled || !String(claim.trackingNew ?? '').trim()) return;
 
             button.disabled = true;
             const result = await syncToSheet('update', { claim: { ...claim, status: 'Done' } });
