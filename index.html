@@ -313,7 +313,7 @@
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         </span>
-                        <input type="search" id="claim-search" name="nbdy-claim-query" autocomplete="off" aria-label="Search warranty claims" oninput="handleFilterAndSearch()" placeholder="Search name, phone, order, ID number..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm">
+                        <input type="search" id="claim-search" name="nbdy-warranty-filter" autocomplete="off" aria-label="Search warranty claims" placeholder="Search name, phone, order, ID number..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm">
                     </div>
                     <div class="flex gap-2 w-full md:w-auto">
                         <select id="filter-product" onchange="handleFilterAndSearch()" class="w-full md:w-auto px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white outline-none">
@@ -449,7 +449,9 @@
             <!-- Optional Password Gate (shown only for high-risk actions like Reset All) -->
             <div id="confirm-password-wrapper" class="hidden mt-4">
                 <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1" for="confirm-password-input">Enter password to confirm</label>
-                <input type="password" id="confirm-password-input" placeholder="Password" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition text-sm">
+                <template id="confirm-password-template">
+                    <input type="password" id="confirm-password-input" placeholder="Password" autocomplete="new-password" onkeydown="if (event.key === 'Enter') { event.preventDefault(); document.getElementById('confirm-ok-btn').click(); }" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition text-sm">
+                </template>
                 <p id="confirm-password-error" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Wrong password. Nothing was deleted.</p>
             </div>
             <div class="mt-6 flex justify-end gap-3">
@@ -1668,9 +1670,11 @@
             activeConfirmRequiresPassword = requirePassword;
 
             const pwWrapper = document.getElementById('confirm-password-wrapper');
+            document.getElementById('confirm-password-input')?.remove();
+            const pwTemplate = document.getElementById('confirm-password-template');
+            if (requirePassword) pwTemplate.after(pwTemplate.content.cloneNode(true));
             const pwInput = document.getElementById('confirm-password-input');
             const pwError = document.getElementById('confirm-password-error');
-            pwInput.value = '';
             pwError.classList.add('hidden');
             pwWrapper.classList.toggle('hidden', !requirePassword);
             
@@ -1693,6 +1697,7 @@
                 modal.classList.add('hidden');
                 activeConfirmCallback = null;
                 activeConfirmRequiresPassword = false;
+                document.getElementById('confirm-password-input')?.remove();
                 document.getElementById('confirm-password-wrapper').classList.add('hidden');
                 document.getElementById('confirm-password-error').classList.add('hidden');
             }, 300);
@@ -1716,12 +1721,19 @@
             closeConfirmModal();
         };
 
-        // Allow pressing Enter in the password field to submit, instead of requiring a click
-        document.getElementById('confirm-password-input').addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                document.getElementById('confirm-ok-btn').click();
-            }
+        const claimSearch = document.getElementById('claim-search');
+        let manualSearchEdit = false;
+        let manualSearchValue = null;
+        claimSearch.addEventListener('beforeinput', event => {
+            manualSearchEdit = event.isTrusted && event.inputType !== 'insertReplacementText';
+        });
+        claimSearch.addEventListener('input', () => {
+            manualSearchValue = manualSearchEdit ? claimSearch.value : null;
+            manualSearchEdit = false;
+            handleFilterAndSearch();
+        });
+        window.addEventListener('pageshow', event => {
+            if (event.persisted) handleFilterAndSearch();
         });
 
         // Delete Claim Actions using Premium Dialog Modals
@@ -1776,11 +1788,19 @@
             document.getElementById('status-tab-done-count').textContent = '(' + doneCount + ')';
         }
 
+        function getClaimSearchQuery(input, manualValue) {
+            const query = input.value.trim().toLowerCase();
+            const restoredUsername = query === 'admin01' && input.value !== manualValue;
+            if (restoredUsername || input.matches(':is(:autofill, :-webkit-autofill)')) {
+                input.value = '';
+                return '';
+            }
+            return query;
+        }
+
         function handleFilterAndSearch() {
             if (workspaceView === 'cx') return;
-            const search = document.getElementById('claim-search');
-            if (search.matches(':is(:autofill, :-webkit-autofill)')) search.value = '';
-            const searchQuery = search.value.trim().toLowerCase();
+            const searchQuery = getClaimSearchQuery(claimSearch, manualSearchValue);
             const filterProduct = document.getElementById('filter-product').value;
 
             const filtered = claims.filter(claim => {
