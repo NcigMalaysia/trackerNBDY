@@ -32,11 +32,15 @@
             background: #94a3b8;
         }
         #nbdy-workspace[hidden], #nbdy-home[hidden],
-        #nbdy-workspace[data-view="operations"] .cx-only { display: none !important; }
+        #nbdy-workspace[data-view="operations"] .cx-only,
+        #nbdy-workspace[data-view="postage"] .cx-only,
+        #nbdy-workspace:not([data-view="postage"]) .postage-only { display: none !important; }
+        #postage-dialog { width: min(28rem, calc(100% - 2rem)); border: 0; border-radius: 1rem; padding: 0; color: #202838; }
+        #postage-dialog::backdrop { background: #17213399; }
         body:has(#nbdy-home:not([hidden])) { background: #f2f4f8; }
         .workspace-picker { max-width: 72rem; margin: auto; padding: clamp(1.5rem, 4vw, 3rem) 1.25rem; color: #202838; }
         .workspace-picker h1 { margin: 0 0 1.15rem; font-size: clamp(1.45rem, 4vw, 2rem); font-weight: 800; letter-spacing: -.035em; }
-        .workspace-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
+        .workspace-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
         .workspace-option {
             display: block; padding: 1.25rem 1.45rem; border: 1px solid #d9dee6; border-radius: 1rem;
             background: #fff; color: inherit; text-decoration: none; transition: border-color .15s ease, background-color .15s ease;
@@ -55,11 +59,15 @@
         <nav class="workspace-options" aria-label="Tracker workspaces">
             <a class="workspace-option" href="?view=cx">
                 <strong>CX Tracker</strong>
-                <span>Submit and review warranty claims</span>
+                <span>Submit warranty claims to Operations</span>
             </a>
             <a class="workspace-option" href="?view=operations">
                 <strong>Operations</strong>
-                <span>Review and manage replacements</span>
+                <span>Review claims and submit replacement tracking</span>
+            </a>
+            <a class="workspace-option" href="?view=postage">
+                <strong>Ready to Postage</strong>
+                <span>View replacements ready to ship</span>
             </a>
         </nav>
     </main>
@@ -224,7 +232,7 @@
                             <input type="text" id="tracking-return" placeholder="" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1" for="tracking-new">New ID Number</label>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1" for="tracking-new">Replacement Tracking Number</label>
                             <input type="text" id="tracking-new" placeholder="" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm">
                         </div>
                     </div>
@@ -278,16 +286,25 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
         </button>
 
-        <div class="space-y-6" id="view-list">
+        <section id="cx-entry" class="cx-only bg-white p-6 rounded-2xl shadow-sm border border-slate-100" aria-labelledby="cx-entry-title">
+            <h2 id="cx-entry-title" class="text-xl font-bold">New warranty claim</h2>
+            <p class="text-sm text-slate-600 mt-2">Saved claims appear in the Operations queue.</p>
+            <div class="flex flex-wrap items-center gap-4 mt-4">
+                <button type="button" onclick="openFormDrawer()" class="rounded-xl px-4 py-2 bg-emerald-700 text-white font-semibold text-sm">New Claim</button>
+                <a href="?view=operations" class="text-sm font-semibold text-emerald-800 underline">Open Operations</a>
+            </div>
+        </section>
+
+        <div class="space-y-6 hidden" id="view-list">
             <!-- Filter and Search -->
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
                 <!-- Status Tabs: toggling a claim to Done moves it out of Pending into this tab -->
-                <div class="flex bg-slate-100 rounded-xl p-1 gap-1 w-full sm:w-fit">
-                    <button onclick="switchStatusTab('Pending')" id="status-tab-pending" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition bg-white text-amber-600 shadow-sm">
-                        Pending <span id="status-tab-pending-count" class="text-slate-400 font-semibold">(0)</span>
+                <div class="postage-only flex bg-slate-100 rounded-xl p-1 gap-1 w-full sm:w-fit">
+                    <button onclick="switchStatusTab(STATUS_READY)" id="status-tab-ready" aria-pressed="true" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition bg-white text-amber-600 shadow-sm">
+                        Ready to Postage <span id="status-tab-ready-count" class="text-slate-400 font-semibold">(0)</span>
                     </button>
-                    <button onclick="switchStatusTab('Done')" id="status-tab-done" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-700">
-                        Done <span id="status-tab-done-count" class="text-slate-400 font-semibold">(0)</span>
+                    <button onclick="switchStatusTab('Done')" id="status-tab-done" aria-pressed="false" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-700">
+                        Posted / Done <span id="status-tab-done-count" class="text-slate-400 font-semibold">(0)</span>
                     </button>
                 </div>
                 <div class="flex flex-col md:flex-row gap-4 justify-between items-center">
@@ -453,6 +470,22 @@
 
     </div>
 
+    <dialog id="postage-dialog" aria-labelledby="postage-dialog-title" oncancel="if (document.getElementById('postage-submit').disabled) event.preventDefault()">
+        <form onsubmit="submitReplacementTracking(event)" class="p-6 space-y-4">
+            <h2 id="postage-dialog-title" class="text-lg font-bold">Replacement tracking</h2>
+            <input type="hidden" id="postage-claim-id">
+            <div>
+                <label for="postage-tracking" class="block text-sm font-semibold mb-2">Replacement tracking number</label>
+                <input type="text" id="postage-tracking" required maxlength="150" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <p id="postage-error" class="hidden text-sm text-rose-700" role="alert"></p>
+            <div class="flex justify-end gap-3">
+                <button id="postage-cancel" type="button" onclick="document.getElementById('postage-dialog').close()" class="px-4 py-2 text-sm font-semibold">Cancel</button>
+                <button id="postage-submit" type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-semibold">Submit to Postage</button>
+            </div>
+        </form>
+    </dialog>
+
     <!-- JavaScript Application Logic -->
     <script>
         // ====== GOOGLE SHEETS BACKEND CONFIG ======
@@ -464,6 +497,8 @@
         // Database State (source of truth = Google Sheet, cached locally for fast paint)
         let claims = [];
         let isSyncing = false;
+        let pendingWrites = 0;
+        let writesStarted = 0;
         // New media: {status:'new', dataUrl, mediaType, mimeType, filename}
         // Saved media: {status:'existing', url, mediaType, mimeType}
         let claimPhotos = [];
@@ -512,13 +547,16 @@
 
         // ====== DASHBOARD STATE ======
         let currentView = 'list'; // 'list' | 'dashboard'
-        let currentStatusTab = 'Pending'; // 'Pending' | 'Done' — which status tab is showing in the Claims List
+        const STATUS_READY = 'Ready to Postage';
+        const workspaceView = new URLSearchParams(window.location.search).get('view');
+        let currentStatusTab = workspaceView === 'postage' ? STATUS_READY : 'Pending';
         let chartInstances = {}; // canvasId -> Chart.js instance, so we can destroy/recreate cleanly
 
         // Toggle between the Claims List tab and the Dashboard tab
         function switchView(view) {
             currentView = view;
-            document.getElementById('view-list').classList.toggle('hidden', view !== 'list');
+            document.getElementById('view-list').classList.toggle('hidden', view !== 'list' || workspaceView === 'cx');
+            document.getElementById('cx-entry').hidden = view !== 'list';
             document.getElementById('view-dashboard').classList.toggle('hidden', view !== 'dashboard');
 
             const activeCls = 'px-3 py-1.5 rounded-md text-xs font-bold transition bg-emerald-600 text-white';
@@ -691,14 +729,14 @@
 
         // App Initialisation on load
         window.onload = function() {
-            const requestedView = new URLSearchParams(window.location.search).get('view');
-            if (requestedView !== 'cx' && requestedView !== 'operations') return;
+            const names = { cx: 'CX Tracker', operations: 'Operations', postage: 'Ready to Postage' };
+            if (!Object.hasOwn(names, workspaceView)) return;
 
             const workspace = document.getElementById('nbdy-workspace');
-            workspace.dataset.view = requestedView;
-            document.getElementById('workspace-title').textContent = requestedView === 'operations'
-                ? 'Operations'
-                : 'CX Tracker';
+            workspace.dataset.view = workspaceView;
+            document.getElementById('workspace-title').textContent = names[workspaceView];
+            document.getElementById('tab-list-btn').textContent = workspaceView === 'cx' ? 'New Claim' : 'Claims List';
+            switchView('list');
             document.getElementById('nbdy-home').hidden = true;
             workspace.hidden = false;
 
@@ -710,6 +748,7 @@
                 updateStatistics();
             }
             resetForm();
+            if (workspaceView === 'cx') openFormDrawer();
             loadClaimsFromSheet();
 
             // Keep everyone's screen in sync automatically
@@ -737,12 +776,14 @@
                 setSyncStatus('error', 'Google Sheet not connected yet (see setup instructions)');
                 return;
             }
-            if (isSyncing) return;
+            if (isSyncing || pendingWrites) return;
+            const writesAtStart = writesStarted;
             isSyncing = true;
             setSyncStatus('syncing');
             try {
                 const res = await fetch(SCRIPT_URL, { method: 'GET' });
                 const data = await res.json();
+                if (writesAtStart !== writesStarted) return;
                 if (!data.success) throw new Error(data.error || 'Unknown error from Sheet');
                 claims = data.claims || [];
                 localStorage.setItem('nbdy_warranty_claims_cache', JSON.stringify(claims));
@@ -765,6 +806,8 @@
                 showToast('Google Sheet not connected yet (see setup instructions).', 'info');
                 return null;
             }
+            pendingWrites++;
+            writesStarted++;
             setSyncStatus('syncing');
             try {
                 const res = await fetch(SCRIPT_URL, {
@@ -783,6 +826,8 @@
                 setSyncStatus('error');
                 showToast('Could not save to Google Sheet. Please check your connection and try again.', 'info');
                 return null;
+            } finally {
+                pendingWrites--;
             }
         }
 
@@ -1208,10 +1253,10 @@
                                     </span>
                                 </div>
                                 <div class="text-xs">
-                                    <span class="text-slate-400 block font-semibold uppercase">New ID Number:</span>
+                                    <span class="text-slate-400 block font-semibold uppercase">Replacement Tracking:</span>
                                     <span class="text-slate-700 flex items-center gap-1.5 mt-0.5">
                                         ${claim.trackingNew || '<em>None</em>'}
-                                        ${claim.trackingNew ? `<button onclick="copyToClipboard('${claim.trackingNew}')" class="text-slate-400 hover:text-slate-600" title="Copy New ID Number"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg></button>` : ''}
+                                        ${claim.trackingNew ? `<button onclick="copyToClipboard('${claim.trackingNew}')" class="text-slate-400 hover:text-slate-600" title="Copy Replacement Tracking Number"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg></button>` : ''}
                                     </span>
                                 </div>
                             </div>
@@ -1260,12 +1305,10 @@
                         
                         <!-- Actions panel -->
                         <div class="flex md:flex-col lg:flex-row gap-2 w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0 justify-end items-center shrink-0">
-                            <!-- Toggle Status (Pending / Done) Button -->
-                            <button onclick="toggleClaimStatus('${claim.id}')" class="p-2 ${claim.status === 'Done' ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100' : 'bg-amber-50 text-amber-600 hover:bg-amber-100'} rounded-xl transition" title="Toggle Claim Status (Pending / Done)">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            </button>
-                            <!-- AI Sparkle Reply Button -->
-                            
+                            ${workspaceView === 'operations' ? `
+                                <button type="button" data-flow="tracking" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Update Tracking</button>` : ''}
+                            ${workspaceView === 'postage' && claim.status === STATUS_READY ? `
+                                <button type="button" data-flow="posted" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Mark Posted</button>` : ''}
                             <div class="flex gap-2">
                                 <button onclick="startEditClaim('${claim.id}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition" title="Edit Claim">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
@@ -1277,6 +1320,8 @@
                         </div>
                     </div>
                 `;
+                card.querySelector('[data-flow="tracking"]')?.addEventListener('click', () => openReplacementTracking(claim.id));
+                card.querySelector('[data-flow="posted"]')?.addEventListener('click', event => markReplacementPosted(claim.id, event.currentTarget));
                 container.appendChild(card);
             });
         }
@@ -1297,15 +1342,65 @@
             }
         }
 
-        // Toggle Claim Status Directly
-        async function toggleClaimStatus(id) {
-            const result = await syncToSheet('toggleStatus', { id });
-            if (result) {
-                handleFilterAndSearch();
-                updateStatistics();
-                const updated = claims.find(c => c.id === id);
-                showToast(`Claim status changed to ${updated ? updated.status : ''}!`, 'success');
+        function openReplacementTracking(id) {
+            const claim = claims.find(item => item.id === id && item.status === 'Pending');
+            const dialog = document.getElementById('postage-dialog');
+            if (!claim || dialog.open) return;
+            document.getElementById('postage-claim-id').value = id;
+            document.getElementById('postage-tracking').value = claim.trackingNew || '';
+            document.getElementById('postage-error').classList.add('hidden');
+            dialog.showModal();
+            document.getElementById('postage-tracking').focus();
+        }
+
+        async function submitReplacementTracking(event) {
+            event.preventDefault();
+            const id = document.getElementById('postage-claim-id').value;
+            const tracking = document.getElementById('postage-tracking');
+            const submit = document.getElementById('postage-submit');
+            const cancel = document.getElementById('postage-cancel');
+            const error = document.getElementById('postage-error');
+            const claim = claims.find(item => String(item.id) === id && item.status === 'Pending');
+            const trackingNew = tracking.value.trim();
+            if (submit.disabled) return;
+            if (!trackingNew || !claim) {
+                error.textContent = claim ? 'Enter a replacement tracking number.' : 'This claim is no longer in Operations. Refresh to see its latest status.';
+                error.classList.remove('hidden');
+                if (!trackingNew) tracking.focus();
+                return;
             }
+            submit.disabled = cancel.disabled = tracking.disabled = true;
+            error.classList.add('hidden');
+            const result = await syncToSheet('update', { claim: { ...claim, status: STATUS_READY, trackingNew } });
+            submit.disabled = cancel.disabled = tracking.disabled = false;
+
+            const saved = result?.claims?.find(item => String(item.id) === id);
+            if (saved?.status !== STATUS_READY || String(saved.trackingNew ?? "").trim() !== trackingNew) {
+                error.textContent = 'The move to Postage could not be confirmed. Refresh before trying again.';
+                error.classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('postage-dialog').close();
+            handleFilterAndSearch();
+            updateStatistics();
+            showToast('Replacement sent to Ready to Postage.', 'success');
+        }
+
+        async function markReplacementPosted(id, button) {
+            const claim = claims.find(item => item.id === id && item.status === STATUS_READY);
+            if (!claim || button.disabled) return;
+
+            button.disabled = true;
+            const result = await syncToSheet('update', { claim: { ...claim, status: 'Done' } });
+            button.disabled = false;
+            if (!result?.claims?.some(item => item.id === id && item.status === 'Done')) {
+                showToast('Could not confirm postage. Refresh to check the latest status.', 'info');
+                return;
+            }
+            handleFilterAndSearch();
+            updateStatistics();
+            showToast('Replacement marked as posted.', 'success');
         }
 
         // Submit Form Handler (Add/Edit)
@@ -1453,9 +1548,9 @@
                 result = await syncToSheet('add', { claim: newClaim });
                 if (result) {
                     if (returnStatus === 'Initiate Return') {
-                        showToast('Claim added & DHL pickup requested!', 'success');
+                        showToast('Claim sent to Operations. DHL pickup requested.', 'success');
                     } else {
-                        showToast('New warranty claim added successfully!', 'success');
+                        showToast('Claim sent to Operations.', 'success');
                     }
                 }
             }
@@ -1465,6 +1560,7 @@
 
             if (result) {
                 resetForm();
+                closeFormDrawer();
                 handleFilterAndSearch();
                 updateStatistics();
             }
@@ -1654,42 +1750,39 @@
             );
         }
 
-        // Switch between the Pending and Done status tabs in the Claims List view.
-        // Toggling a claim's status re-renders through this same filter, so a claim
-        // marked Done immediately disappears from the Pending tab and shows up under Done.
         function switchStatusTab(tab) {
             currentStatusTab = tab;
-
-            const baseCls = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition';
-            const activeCls = tab === 'Pending' ? `${baseCls} bg-white text-amber-600 shadow-sm` : `${baseCls} bg-white text-emerald-600 shadow-sm`;
-            const inactiveCls = `${baseCls} text-slate-500 hover:text-slate-700`;
-
-            document.getElementById('status-tab-pending').className = currentStatusTab === 'Pending' ? activeCls : inactiveCls;
-            document.getElementById('status-tab-done').className = currentStatusTab === 'Done' ? activeCls : inactiveCls;
-
+            const base = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition';
+            const active = 'bg-white text-emerald-700 shadow-sm';
+            const inactive = 'text-slate-500 hover:text-slate-700';
+            for (const [id, status] of [['status-tab-ready', STATUS_READY], ['status-tab-done', 'Done']]) {
+                const button = document.getElementById(id);
+                button.className = base + ' ' + (tab === status ? active : inactive);
+                button.setAttribute('aria-pressed', String(tab === status));
+            }
             handleFilterAndSearch();
         }
 
-        // Keep the tab counts (e.g. "Pending (12)") in sync with the full claims list
         function updateStatusTabCounts() {
-            const pendingCount = claims.filter(c => c.status === 'Pending').length;
-            const doneCount = claims.filter(c => c.status === 'Done').length;
-            document.getElementById('status-tab-pending-count').innerText = `(${pendingCount})`;
-            document.getElementById('status-tab-done-count').innerText = `(${doneCount})`;
+            const readyCount = claims.filter(claim => claim.status === STATUS_READY).length;
+            const doneCount = claims.filter(claim => claim.status === 'Done').length;
+            document.getElementById('status-tab-ready-count').textContent = '(' + readyCount + ')';
+            document.getElementById('status-tab-done-count').textContent = '(' + doneCount + ')';
         }
 
         function handleFilterAndSearch() {
+            if (workspaceView === 'cx') return;
             const searchQuery = document.getElementById('search-input').value.toLowerCase();
             const filterProduct = document.getElementById('filter-product').value;
 
             const filtered = claims.filter(claim => {
                 // Match search criteria — name, phone, order number, and both tracking/ID numbers
                 const matchesSearch = 
-                    claim.customerName.toLowerCase().includes(searchQuery) ||
-                    claim.customerPhone.includes(searchQuery) ||
-                    claim.orderNumber.toLowerCase().includes(searchQuery) ||
-                    (claim.trackingNew || '').toLowerCase().includes(searchQuery) ||
-                    (claim.trackingReturn || '').toLowerCase().includes(searchQuery) ||
+                    String(claim.customerName ?? '').toLowerCase().includes(searchQuery) ||
+                    String(claim.customerPhone ?? '').includes(searchQuery) ||
+                    String(claim.orderNumber ?? '').toLowerCase().includes(searchQuery) ||
+                    String(claim.trackingNew ?? '').toLowerCase().includes(searchQuery) ||
+                    String(claim.trackingReturn ?? '').toLowerCase().includes(searchQuery) ||
                     (claim.items || []).some(item =>
                         (item.batchNumber || item.batch || '').toLowerCase().includes(searchQuery)
                     );
