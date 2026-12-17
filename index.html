@@ -31,17 +31,47 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+        #nbdy-workspace[hidden], #nbdy-home[hidden],
+        #nbdy-workspace[data-view="operations"] .cx-only { display: none !important; }
+        body:has(#nbdy-home:not([hidden])) { background: #f2f4f8; }
+        .workspace-picker { max-width: 72rem; margin: auto; padding: clamp(1.5rem, 4vw, 3rem) 1.25rem; color: #202838; }
+        .workspace-picker h1 { margin: 0 0 1.15rem; font-size: clamp(1.45rem, 4vw, 2rem); font-weight: 800; letter-spacing: -.035em; }
+        .workspace-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
+        .workspace-option {
+            display: block; padding: 1.25rem 1.45rem; border: 1px solid #d9dee6; border-radius: 1rem;
+            background: #fff; color: inherit; text-decoration: none; transition: border-color .15s ease, background-color .15s ease;
+        }
+        .workspace-option strong, .workspace-option span { display: block; }
+        .workspace-option strong { font-size: 1.12rem; font-weight: 800; }
+        .workspace-option span { margin-top: .25rem; color: #505b6c; }
+        .workspace-option:hover { border-color: #50a891; background: #f8fffc; }
+        .workspace-option:focus-visible { outline: 3px solid #23765f; outline-offset: 3px; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
 
+    <main id="nbdy-home" class="workspace-picker">
+        <h1>NBDY Warranty Tracker</h1>
+        <nav class="workspace-options" aria-label="Tracker workspaces">
+            <a class="workspace-option" href="?view=cx">
+                <strong>CX Tracker</strong>
+                <span>Submit and review warranty claims</span>
+            </a>
+            <a class="workspace-option" href="?view=operations">
+                <strong>Operations</strong>
+                <span>Review and manage replacements</span>
+            </a>
+        </nav>
+    </main>
+
+    <div id="nbdy-workspace" hidden>
     <!-- Top Navigation -->
     <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
         <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div class="flex items-center gap-3">
                 <div class="bg-emerald-600 p-2 rounded-lg text-white font-bold tracking-wider text-xl">NBDY</div>
                 <div>
-                    <h1 class="text-lg font-bold leading-none">Warranty Tracker System</h1>
+                    <h1 id="workspace-title" class="text-lg font-bold leading-none">Warranty Tracker System</h1>
                     <span class="text-xs text-slate-400 font-semibold tracking-wide uppercase flex items-center gap-1.5">
                         <span id="sync-dot" class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
                         <span id="sync-label">Connecting to Google Sheet...</span>
@@ -53,7 +83,8 @@
                 <button onclick="switchView('dashboard')" id="tab-dashboard-btn" class="px-3 py-1.5 rounded-md text-xs font-bold transition text-slate-400 hover:text-white">Dashboard</button>
             </div>
             <div class="flex flex-wrap gap-2">
-                <button onclick="openFormDrawer()" id="open-form-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-2 rounded-lg transition flex items-center gap-1.5 font-semibold">
+                <a href="./" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-2 rounded-lg transition border border-slate-700 flex items-center">Home</a>
+                <button onclick="openFormDrawer()" id="open-form-btn" class="cx-only bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-2 rounded-lg transition flex items-center gap-1.5 font-semibold">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
                     New Claim
                 </button>
@@ -61,7 +92,7 @@
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 12H18M4 4l5 5"/></svg>
                     Refresh
                 </button>
-                <button onclick="confirmClearAllData()" class="bg-red-950/40 hover:bg-red-900/60 text-red-200 text-xs px-3 py-2 rounded-lg transition border border-red-900/50 flex items-center gap-1.5">
+                <button onclick="confirmClearAllData()" class="cx-only bg-red-950/40 hover:bg-red-900/60 text-red-200 text-xs px-3 py-2 rounded-lg transition border border-red-900/50 flex items-center gap-1.5">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                     Reset All
                 </button>
@@ -243,7 +274,7 @@
         </div>
 
         <!-- Small pull tab, visible at the left edge, to reopen the drawer -->
-        <button onclick="openFormDrawer()" id="drawer-pull-tab" title="Add New Claim" class="fixed left-0 top-1/2 -translate-y-1/2 z-30 bg-emerald-600 hover:bg-emerald-700 text-white w-6 h-16 rounded-r-lg shadow-md flex items-center justify-center transition">
+        <button onclick="openFormDrawer()" id="drawer-pull-tab" title="Add New Claim" class="cx-only fixed left-0 top-1/2 -translate-y-1/2 z-30 bg-emerald-600 hover:bg-emerald-700 text-white w-6 h-16 rounded-r-lg shadow-md flex items-center justify-center transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
         </button>
 
@@ -310,7 +341,7 @@
                         <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0a2 2 0 01-2 2H6a2 2 0 01-2-2m16 0V9a2 2 0 00-2-2H6a2 2 0 00-2 2v4.5m15 3.5v-2V9"/></svg>
                     </div>
                     <h3 class="text-lg font-bold text-slate-800">No Claims Found</h3>
-                    <p class="text-sm text-slate-500 mt-1">Tap "New Claim" above to add your first warranty claim.</p>
+                    <p class="text-sm text-slate-500 mt-1">Claims matching the selected status and filters will appear here.</p>
                 </div>
             </div>
 
@@ -418,6 +449,8 @@
     <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 bg-slate-900 text-white px-6 py-3.5 rounded-xl shadow-2xl transition duration-300 flex items-center gap-3 z-50 border border-slate-800 text-sm">
         <span id="toast-icon"></span>
         <span id="toast-message">Notification message here.</span>
+    </div>
+
     </div>
 
     <!-- JavaScript Application Logic -->
@@ -658,6 +691,17 @@
 
         // App Initialisation on load
         window.onload = function() {
+            const requestedView = new URLSearchParams(window.location.search).get('view');
+            if (requestedView !== 'cx' && requestedView !== 'operations') return;
+
+            const workspace = document.getElementById('nbdy-workspace');
+            workspace.dataset.view = requestedView;
+            document.getElementById('workspace-title').textContent = requestedView === 'operations'
+                ? 'Operations'
+                : 'CX Tracker';
+            document.getElementById('nbdy-home').hidden = true;
+            workspace.hidden = false;
+
             // Paint instantly from local cache (if any) while we fetch the real data
             const cached = localStorage.getItem('nbdy_warranty_claims_cache');
             if (cached) {
@@ -1226,7 +1270,7 @@
                                 <button onclick="startEditClaim('${claim.id}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition" title="Edit Claim">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                                 </button>
-                                <button onclick="confirmDeleteClaim('${claim.id}')" class="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl transition" title="Delete Claim">
+                                <button onclick="confirmDeleteClaim('${claim.id}')" class="cx-only p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl transition" title="Delete Claim">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                 </button>
                             </div>
