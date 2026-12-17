@@ -32,6 +32,7 @@
             background: #94a3b8;
         }
         #nbdy-workspace[hidden], #nbdy-home[hidden],
+        #nbdy-workspace[data-view="operations"] [data-operations-hide],
         #nbdy-workspace[data-view="operations"] .cx-only,
         #nbdy-workspace[data-view="postage"] .cx-only,
         #nbdy-workspace:not([data-view="postage"]) .postage-only { display: none !important; }
@@ -111,7 +112,7 @@
     <main class="max-w-7xl mx-auto px-4 py-8">
         <!-- Dashboard Statistics -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+            <div data-operations-hide class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
                 <div>
                     <p class="text-sm text-slate-500 font-medium">Total Warranty Claims</p>
                     <h3 class="text-3xl font-bold mt-1" id="stat-total">0</h3>
@@ -122,14 +123,14 @@
             </div>
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-slate-500 font-medium">Pending Pickup</p>
+                    <p class="text-sm text-slate-500 font-medium" id="stat-pending-label">Pending Pickup</p>
                     <h3 class="text-3xl font-bold mt-1 text-amber-600" id="stat-pending">0</h3>
                 </div>
                 <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
                     <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
             </div>
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+            <div data-operations-hide class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
                 <div>
                     <p class="text-sm text-slate-500 font-medium">Completed (Done)</p>
                     <h3 class="text-3xl font-bold mt-1 text-emerald-600" id="stat-done">0</h3>
@@ -734,6 +735,7 @@
 
             const workspace = document.getElementById('nbdy-workspace');
             workspace.dataset.view = workspaceView;
+            if (workspaceView === 'operations') document.getElementById('stat-pending-label').textContent = 'Pending';
             document.getElementById('workspace-title').textContent = names[workspaceView];
             document.getElementById('tab-list-btn').textContent = workspaceView === 'cx' ? 'New Claim' : 'Claims List';
             switchView('list');
